@@ -4,3 +4,4 @@
 .vscode/launch.json
 .vscode/ipch
 dali-gui/target/
+dali-gui/installer/dist/

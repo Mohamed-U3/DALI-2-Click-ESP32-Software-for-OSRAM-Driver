@@ -2,6 +2,15 @@
 name = "dali-gui"
 version = "0.1.0"
 edition = "2021"
+default-run = "dali-gui"
+
+[[bin]]
+name = "dali-gui"
+path = "src/main.rs"
+
+[[bin]]
+name = "OSRAM-DALI-Controller-Setup"
+path = "installer/src/main.rs"
 
 [dependencies]
 eframe = "0.29"

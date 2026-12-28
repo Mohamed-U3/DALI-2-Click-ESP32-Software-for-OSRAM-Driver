@@ -1,0 +1,168 @@
+name: Deploy Documentation to GitHub Pages
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build static documentation site
+        run: |
+          pip install --quiet markdown
+          mkdir -p _site/assets
+          cp dali-gui/assets/logo.png _site/assets/logo.png
+          python3 - <<'EOF'
+          import pathlib, markdown
+
+          md_text = pathlib.Path("HANDOFF_DATASHEET.md").read_text(encoding="utf-8")
+          body_html = markdown.markdown(
+              md_text,
+              extensions=["tables", "fenced_code", "toc"],
+          )
+
+          html = f"""<!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>OSRAM OPTOTRONIC DALI Controller — Documentation</title>
+            <link rel="icon" type="image/png" href="assets/logo.png">
+            <style>
+              :root {{
+                --bg: #0f131a;
+                --card: #161b24;
+                --border: #273042;
+                --text: #e4e9f2;
+                --muted: #9aa5b8;
+                --accent: #ffc857;
+                --code-bg: #1c2330;
+              }}
+              body {{
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                line-height: 1.65;
+              }}
+              header {{
+                background: var(--card);
+                border-bottom: 1px solid var(--border);
+                padding: 20px 24px;
+              }}
+              .header-inner {{
+                max-width: 960px;
+                margin: 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 16px;
+              }}
+              .header-inner img {{
+                width: 56px;
+                height: 56px;
+                border-radius: 12px;
+              }}
+              .header-inner h1 {{
+                margin: 0;
+                font-size: 1.5rem;
+                color: var(--accent);
+              }}
+              .header-inner p {{
+                margin: 2px 0 0;
+                color: var(--muted);
+                font-size: 0.95rem;
+              }}
+              main {{
+                max-width: 960px;
+                margin: 28px auto 64px;
+                padding: 0 24px;
+              }}
+              h1, h2, h3 {{ color: var(--accent); }}
+              h2 {{ border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 2rem; }}
+              a {{ color: #7cc4ff; }}
+              code {{
+                background: var(--code-bg);
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-size: 0.9em;
+              }}
+              pre {{
+                background: var(--code-bg);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 14px 16px;
+                overflow-x: auto;
+              }}
+              pre code {{ background: none; padding: 0; }}
+              table {{
+                width: 100%;
+                border-collapse: collapse;
+                margin: 16px 0;
+                background: var(--card);
+                border-radius: 8px;
+                overflow: hidden;
+              }}
+              th, td {{
+                border: 1px solid var(--border);
+                padding: 9px 12px;
+                text-align: left;
+              }}
+              th {{ background: #1e2636; color: var(--accent); }}
+            </style>
+          </head>
+          <body>
+            <header>
+              <div class="header-inner">
+                <img src="assets/logo.png" alt="Logo">
+                <div>
+                  <h1>OSRAM OPTOTRONIC DALI Controller</h1>
+                  <p>ESP32 + MikroE DALI 2 Click Firmware, Hardware Datasheet &amp; Native Rust Desktop GUI</p>
+                </div>
+              </div>
+            </header>
+            <main>
+              {body_html}
+            </main>
+          </body>
+          </html>
+          """
+          pathlib.Path("_site/index.html").write_text(html, encoding="utf-8")
+          EOF
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
