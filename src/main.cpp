@@ -894,9 +894,14 @@ static void runDemo() {
 
 void setup() {
     // Continuous hardware PWM on D5 (GPIO5) at 1200 Hz, 50% duty cycle.
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcAttach(PWM_PIN, PWM_FREQ_HZ, PWM_RES_BITS);
+    ledcWrite(PWM_PIN, 1 << (PWM_RES_BITS - 1));
+#else
     ledcSetup(PWM_CHANNEL, PWM_FREQ_HZ, PWM_RES_BITS);
     ledcAttachPin(PWM_PIN, PWM_CHANNEL);
     ledcWrite(PWM_CHANNEL, 1 << (PWM_RES_BITS - 1));
+#endif
 
     Serial.begin(115200);
     delay(500);
